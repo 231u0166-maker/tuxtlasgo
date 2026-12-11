@@ -4,7 +4,7 @@
 // Turista:   foto de perfil · nombre · bio · álbum de fotos
 // Prestador: foto · todos los campos del servicio (horario,
 //            comoLlegar, tip, idealPara) · galería · preview
-//
+//  
 // Favoritos y Rutas NO están aquí — viven en el tab
 // "Mis lugares" de AppShell (sin duplicidad).
 // Ruta: tab 'perfil' en AppShell  (+ /perfil como URL directa)
@@ -16,7 +16,8 @@ import {
   ArrowLeft, Camera, Edit3, Save, Clock, Phone,
   Loader2, CheckCircle2, Store, RefreshCw, ImagePlus, X,
   Link2, DollarSign, BarChart3, Plus, Trash2, Instagram, Facebook,
-  MessageCircle, Globe, Calendar, ChevronRight, Search, Share2, Users, Eye, CalendarDays, Utensils, Leaf, Mountain, BedDouble, ShoppingBag, Handshake, Star, MapPin, FileText, Mail, Timer, Route, Lightbulb, PawPrint, Heart, PartyPopper, Compass, Pencil, Check, ShieldCheck, History, Coins, Lock, type LucideIcon } from 'lucide-react';
+  MessageCircle, Globe, Calendar, ChevronRight, Search, Share2, Users, Eye, CalendarDays, Utensils, Leaf, Mountain, BedDouble, ShoppingBag, Handshake, Star, MapPin, FileText, Mail, Timer, Route, Lightbulb, PawPrint, Heart, PartyPopper, Compass, Pencil, Check, ShieldCheck, History, Coins, Lock, type LucideIcon
+} from 'lucide-react';
 import { getToken, getUsuarioLocal, setUsuarioLocal, type UsuarioSesion } from '../lib/auth';
 import { subirFoto, type ProgresoSubida } from '../lib/cloudinary';
 import { servicioComoLugar } from '../lib/db';
@@ -36,6 +37,8 @@ import { useHojaArrastrable } from '../lib/useHojaArrastrable';
 import ChatReservacion from './ChatReservacion';
 import TarjetaRechazo from './TarjetaRechazo';
 import ResumenHorario from './ResumenHorario';
+import MiniMapaUbicacion from './MiniMapaUbicacion';
+
 
 // Pesados o poco usados: se cargan solo cuando se abre su formulario (code splitting).
 const EditorDescripcion = lazy(() => import('./EditorDescripcion'));
@@ -158,15 +161,15 @@ interface FormUsuario {
 }
 
 const IDEAL_OPCIONES = [
-  { id: 'pareja',  label: '💕 Parejas' },
+  { id: 'pareja', label: '💕 Parejas' },
   { id: 'familia', label: '👨‍👩‍👧 Familias' },
-  { id: 'grupos',  label: '🎉 Grupos' },
-  { id: 'solo',    label: '🧭 Viajeros solos' },
+  { id: 'grupos', label: '🎉 Grupos' },
+  { id: 'solo', label: '🧭 Viajeros solos' },
 ];
 
 const COLORES_ESTADO: Record<string, string> = {
   pendiente: 'bg-amber-100 text-amber-800',
-  aprobado:  'bg-green-100 text-green-800',
+  aprobado: 'bg-green-100 text-green-800',
   rechazado: 'bg-red-100   text-red-700',
 };
 
@@ -188,20 +191,20 @@ function parseIdeal(raw: string[] | string | undefined): string[] {
 // de otro modal que se haya cancelado).
 function formDesdeServicio(srv: ServicioAPI): FormServicio {
   return {
-    nombre:      srv.nombre      ?? '',
-    categoria:   srv.categoria   ?? '',
-    municipio:   srv.municipio   ?? '',
+    nombre: srv.nombre ?? '',
+    categoria: srv.categoria ?? '',
+    municipio: srv.municipio ?? '',
     descripcion: srv.descripcion ?? '',
-    precio:      srv.precio      ?? '',
-    contacto:    srv.contacto    ?? '',
-    horario:     srv.horario     ?? '',
+    precio: srv.precio ?? '',
+    contacto: srv.contacto ?? '',
+    horario: srv.horario ?? '',
     dias_abierto: srv.dias_abierto ?? '',
     horario_semanal: semanaValida(srv.horario_semanal) ?? semanaDesdeTextos(srv.horario, srv.dias_abierto),
-    duracion:    srv.duracion    ?? '',
+    duracion: srv.duracion ?? '',
     como_llegar: srv.como_llegar ?? '',
-    tip:         srv.tip         ?? '',
-    mascotas:    srv.mascotas    ?? '',
-    ideal_para:  parseIdeal(srv.ideal_para),
+    tip: srv.tip ?? '',
+    mascotas: srv.mascotas ?? '',
+    ideal_para: parseIdeal(srv.ideal_para),
   };
 }
 
@@ -279,16 +282,16 @@ function PerfilTurista({
   onVolver: () => void;
 }) {
   const t = useT();
-  const [editando, setEditando]     = useState(false);
-  const [guardando, setGuardando]   = useState(false);
-  const [form, setForm]             = useState<FormUsuario>({ nombre: usuario.nombre, bio: '' });
+  const [editando, setEditando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [form, setForm] = useState<FormUsuario>({ nombre: usuario.nombre, bio: '' });
   const [fotoSubiendo, setFotoSubiendo] = useState(false);
   const [fotoPerfil, setFotoPerfil] = useState(usuario.foto_url ?? '');
   // Álbum de fotos del turista
-  const [album, setAlbum]           = useState<string[]>([]);
+  const [album, setAlbum] = useState<string[]>([]);
   const [subiendoAlbum, setSubiendoAlbum] = useState(false);
-  const inputFotoRef    = useRef<HTMLInputElement>(null);
-  const inputAlbumRef   = useRef<HTMLInputElement>(null);
+  const inputFotoRef = useRef<HTMLInputElement>(null);
+  const inputAlbumRef = useRef<HTMLInputElement>(null);
   // Enlace con Comunidad — antes lo que subías aquí se quedaba solo
   // en tu perfil, sin ninguna forma de que apareciera también en el
   // feed de Comunidad. Ahora das la opción al subir, o desde cada
@@ -310,7 +313,7 @@ function PerfilTurista({
           if (d.usuario.foto_url) setFotoPerfil(d.usuario.foto_url);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Guarda nombre y bio
@@ -411,7 +414,7 @@ function PerfilTurista({
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
       body: JSON.stringify({ fotos: JSON.stringify(nuevasfotos) }),
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   const iniciales = usuario.nombre.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
@@ -587,9 +590,8 @@ function PerfilTurista({
                     <button
                       onClick={() => !compartida && compartirFotoEnComunidad(url)}
                       disabled={compartida || compartiendoUrl === url}
-                      className={`absolute bottom-1 left-1 flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full ${
-                        compartida ? 'bg-jungle-700 text-white' : 'bg-black/50 text-white hover:bg-black/70'
-                      }`}
+                      className={`absolute bottom-1 left-1 flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full ${compartida ? 'bg-jungle-700 text-white' : 'bg-black/50 text-white hover:bg-black/70'
+                        }`}
                       title={compartida ? t('Ya está en la Comunidad') : t('Compartir en la Comunidad')}
                     >
                       {compartiendoUrl === url
@@ -636,13 +638,13 @@ function PerfilPrestador({
   // sola (abierta = true). En PC (lg) el menú es una columna lateral y esto no aplica.
   const [abierta, setAbierta] = useState(false);
   const zonaSeccionRef = useRef<HTMLDivElement>(null);
-  const [servicio, setServicio]   = useState<ServicioAPI | null>(null);
-  const [fotos, setFotos]         = useState<string[]>([]);
-  const [cargando, setCargando]   = useState(true);
-  const [error, setError]         = useState('');
+  const [servicio, setServicio] = useState<ServicioAPI | null>(null);
+  const [fotos, setFotos] = useState<string[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const [exito, setExito]         = useState(false);
-  const [enlaces, setEnlaces]     = useState<EnlaceServicio[]>([]);
+  const [exito, setExito] = useState(false);
+  const [enlaces, setEnlaces] = useState<EnlaceServicio[]>([]);
   // Contacto estructurado de "Precio y contacto": teléfono (marca desde el celular),
   // si ese número también tiene WhatsApp, y correo. WhatsApp y correo se guardan como
   // enlaces con id fijo (wa-contacto / correo-contacto) para no tocar la base de datos.
@@ -660,7 +662,7 @@ function PerfilPrestador({
   // arriba (antes era un $0.00 fijo). El detalle completo con
   // gráficas vive en PanelResumenPrestador cuando se abre el modal.
   const [gananciasTotales, setGananciasTotales] = useState<number | null>(null);
-  const [form, setForm]           = useState<FormServicio>({
+  const [form, setForm] = useState<FormServicio>({
     nombre: '', categoria: '', municipio: '', descripcion: '',
     precio: '', contacto: '', horario: '', dias_abierto: '', horario_semanal: semanaVacia(),
     duracion: '', como_llegar: '', tip: '', mascotas: '', ideal_para: [],
@@ -710,7 +712,7 @@ function PerfilPrestador({
     fetch('/api/servicios/editar?recurso=estadisticas', { headers: { Authorization: `Bearer ${getToken()}` } })
       .then(r => r.json())
       .then(d => { if (!cancelado && d.ok) setGananciasTotales(d.ganancias); })
-      .catch(() => {});
+      .catch(() => { });
     return () => { cancelado = true; };
   }, [servicio?.id]);
 
@@ -811,7 +813,7 @@ function PerfilPrestador({
         setExito(true);
         setTimeout(() => setExito(false), 9000);
         // Actualiza el catálogo en tiempo real — el turista ve los cambios de inmediato
-        recargarCatalogo().catch(() => {});
+        recargarCatalogo().catch(() => { });
       } else {
         alert(data.error ?? 'Error al guardar');
       }
@@ -886,7 +888,7 @@ function PerfilPrestador({
       const data = await res.json();
       if (data.ok) {
         setServicio(s => (s ? { ...s, enlaces: data.servicio.enlaces } : s));
-        recargarCatalogo().catch(() => {});
+        recargarCatalogo().catch(() => { });
       } else {
         alert(data.error ?? 'Error al guardar');
       }
@@ -979,7 +981,7 @@ function PerfilPrestador({
       const data = await res.json();
       if (data.ok) {
         setServicio(s => (s ? { ...s, ...data.servicio } : s));
-        recargarCatalogo().catch(() => {}); // el turista debe ver el cambio sin recargar la app
+        recargarCatalogo().catch(() => { }); // el turista debe ver el cambio sin recargar la app
         exito = true;
       } else {
         alert(data.error ?? 'No se pudo guardar');
@@ -1025,7 +1027,7 @@ function PerfilPrestador({
           // fechas_bloqueadas actualizado, y el catálogo para que el
           // turista no vea esa fecha como disponible.
           cargar();
-          recargarCatalogo().catch(() => {});
+          recargarCatalogo().catch(() => { });
         }
       } else {
         alert(data.error ?? 'No se pudo procesar');
@@ -1074,37 +1076,37 @@ function PerfilPrestador({
   function buildPreview(): Lugar {
     return servicioComoLugar({
       id: servicio?.id,
-      nombreNegocio: form.nombre  || servicio?.nombre  || 'Mi Negocio',
-      categoria:     form.categoria || 'Gastronomia',
-      municipio:     form.municipio || 'Catemaco',
-      descripcion:   form.descripcion || 'Descripción del servicio.',
-      precio:        form.precio   || '',
-      contacto:      form.contacto || '',
-      ubicacionLat:  servicio?.lat ?? 18.42,
-      ubicacionLng:  servicio?.lng ?? -95.11,
-      creadoEn:      Date.now(),
-      estado:        (servicio?.estado ?? 'pendiente') as any,
-      horario:       form.horario      || undefined,
-      diasAbierto:   form.dias_abierto || undefined,
-      duracion:      form.duracion     || undefined,
-      comoLlegar:    form.como_llegar  || undefined,
-      tip:           form.tip          || undefined,
-      mascotas:      form.mascotas     || undefined,
-      idealPara:     form.ideal_para.length ? form.ideal_para : undefined,
-      foto:          fotos[0]          || undefined,
+      nombreNegocio: form.nombre || servicio?.nombre || 'Mi Negocio',
+      categoria: form.categoria || 'Gastronomia',
+      municipio: form.municipio || 'Catemaco',
+      descripcion: form.descripcion || 'Descripción del servicio.',
+      precio: form.precio || '',
+      contacto: form.contacto || '',
+      ubicacionLat: servicio?.lat ?? 18.42,
+      ubicacionLng: servicio?.lng ?? -95.11,
+      creadoEn: Date.now(),
+      estado: (servicio?.estado ?? 'pendiente') as any,
+      horario: form.horario || undefined,
+      diasAbierto: form.dias_abierto || undefined,
+      duracion: form.duracion || undefined,
+      comoLlegar: form.como_llegar || undefined,
+      tip: form.tip || undefined,
+      mascotas: form.mascotas || undefined,
+      idealPara: form.ideal_para.length ? form.ideal_para : undefined,
+      foto: fotos[0] || undefined,
       // Antes faltaba aquí — por eso "Guardar enlaces" sí guardaba en
       // la bd (sin error) pero el Preview / PlaceCard nunca los
       // mostraba, sin importar cuántas veces se reintentara.
-      enlaces:       enlaces.length    ? enlaces : undefined,
+      enlaces: enlaces.length ? enlaces : undefined,
     });
   }
 
-  const fotoUrl    = usuario.foto_url;
-  const iniciales  = usuario.nombre.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  const fotoUrl = usuario.foto_url;
+  const iniciales = usuario.nombre.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
   const colorEstado = servicio ? (COLORES_ESTADO[servicio.estado] ?? 'bg-gray-100 text-gray-600') : '';
   const labelEstado = servicio?.estado === 'pendiente' ? '⏳ En revisión'
-                    : servicio?.estado === 'aprobado'  ? '✅ Aprobado'
-                    : '❌ Rechazado';
+    : servicio?.estado === 'aprobado' ? '✅ Aprobado'
+      : '❌ Rechazado';
   const premiumActivo = !!servicio?.premium && (!servicio?.premium_hasta || new Date(servicio.premium_hasta) > new Date());
 
   const porResponder = (reservacionesEntrantes ?? []).filter((r: any) => r.estado === 'pendiente').length;
@@ -1112,8 +1114,8 @@ function PerfilPrestador({
     {
       id: 'servicio', Icono: Store, titulo: 'Mi servicio',
       estado: servicio?.estado === 'rechazado' ? 'Rechazado · toca para ver razones'
-            : servicio?.estado === 'pendiente' ? 'En revisión'
-            : 'Información, precio y contacto',
+        : servicio?.estado === 'pendiente' ? 'En revisión'
+          : 'Información, precio y contacto',
       tono: servicio?.estado === 'rechazado' ? 'malo' : servicio?.estado === 'pendiente' ? 'aviso' : 'ok',
     },
     { id: 'fotos', Icono: Camera, titulo: 'Fotos', estado: fotos.length === 1 ? '1 foto' : `${fotos.length} fotos`, tono: fotos.length === 0 ? 'aviso' : 'ok' },
@@ -1131,83 +1133,82 @@ function PerfilPrestador({
   return (
     <div className="min-h-screen bg-jungle-50 pb-10">
       <div className={abierta ? 'hidden lg:block' : ''}>
-      {/* Header con portada */}
-      <div
-        className="h-36 bg-gradient-to-br from-jungle-800 to-jungle-950 relative"
-        style={fotos[0] ? { backgroundImage: `url(${fotos[0]})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
-      >
-        <div className="absolute inset-0 bg-jungle-950/40" />
-        <div className="relative z-10 px-4 pt-5 flex items-center justify-between">
-          <button onClick={onVolver} className="flex items-center gap-1 text-white/80 hover:text-white text-sm">
-            <ArrowLeft size={16} /> Inicio
-          </button>
-          <button onClick={cargar} className="text-white/70 hover:text-white" aria-label="Actualizar">
-            <RefreshCw size={16} />
-          </button>
+        {/* Header con portada */}
+        <div
+          className="h-36 bg-gradient-to-br from-jungle-800 to-jungle-950 relative"
+          style={fotos[0] ? { backgroundImage: `url(${fotos[0]})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+        >
+          <div className="absolute inset-0 bg-jungle-950/40" />
+          <div className="relative z-10 px-4 pt-5 flex items-center justify-between">
+            <button onClick={onVolver} className="flex items-center gap-1 text-white/80 hover:text-white text-sm">
+              <ArrowLeft size={16} /> Inicio
+            </button>
+            <button onClick={cargar} className="text-white/70 hover:text-white" aria-label="Actualizar">
+              <RefreshCw size={16} />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* Avatar centrado + nombre + estado */}
-      <div className="flex flex-col items-center -mt-14 mb-5 px-4">
-        <div className="relative mb-3">
-          {fotoUrl ? (
-            <img src={fotoUrl} alt={usuario.nombre} className="w-24 h-24 rounded-full border-4 border-white object-cover shadow-lg" />
-          ) : (
-            <div className="w-24 h-24 rounded-full border-4 border-white bg-jungle-600 flex items-center justify-center shadow-lg">
-              <span className="text-white font-bold text-2xl">{iniciales}</span>
-            </div>
-          )}
-        </div>
-        <h1 className="font-display font-bold text-xl text-jungle-950 text-center leading-snug max-w-xs break-words">
-          {servicio?.nombre ?? usuario.nombre}
-        </h1>
-        <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
-          <span className="text-xs text-jungle-500">
-            {servicio?.categoria ?? 'Prestador de servicio'}
-          </span>
-          {servicio && (
-            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${colorEstado}`}>
-              {labelEstado}
+        {/* Avatar centrado + nombre + estado */}
+        <div className="flex flex-col items-center -mt-14 mb-5 px-4">
+          <div className="relative mb-3">
+            {fotoUrl ? (
+              <img src={fotoUrl} alt={usuario.nombre} className="w-24 h-24 rounded-full border-4 border-white object-cover shadow-lg" />
+            ) : (
+              <div className="w-24 h-24 rounded-full border-4 border-white bg-jungle-600 flex items-center justify-center shadow-lg">
+                <span className="text-white font-bold text-2xl">{iniciales}</span>
+              </div>
+            )}
+          </div>
+          <h1 className="font-display font-bold text-xl text-jungle-950 text-center leading-snug max-w-xs break-words">
+            {servicio?.nombre ?? usuario.nombre}
+          </h1>
+          <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
+            <span className="text-xs text-jungle-500">
+              {servicio?.categoria ?? 'Prestador de servicio'}
             </span>
+            {servicio && (
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${colorEstado}`}>
+                {labelEstado}
+              </span>
+            )}
+          </div>
+          {servicio?.creado_en && (
+            <p className="text-[11px] text-jungle-400 mt-1 flex items-center gap-1">
+              <Calendar size={11} /> Prestador desde {formatearMes(servicio.creado_en)}
+            </p>
           )}
         </div>
-        {servicio?.creado_en && (
-          <p className="text-[11px] text-jungle-400 mt-1 flex items-center gap-1">
-            <Calendar size={11} /> Prestador desde {formatearMes(servicio.creado_en)}
-          </p>
-        )}
-      </div>
 
-      {/* Tarjeta de Ganancias — visible directamente (no escondida en
+        {/* Tarjeta de Ganancias — visible directamente (no escondida en
           un badge), como el "Centro de creadores" de referencia.
           Tocarla abre el resumen completo con Estadísticas también. */}
-      {servicio && (
-        <div className="px-4 mb-5">
-          {mensajePremium && (
-            <div className={`rounded-xl p-3 mb-3 text-sm flex items-start gap-2 ${
-              mensajePremium.tipo === 'exito' ? 'bg-green-50 text-green-800 border border-green-200'
-              : mensajePremium.tipo === 'pendiente' ? 'bg-amber-50 text-amber-800 border border-amber-200'
-              : 'bg-red-50 text-red-800 border border-red-200'
-            }`}>
-              <span className="flex-1">{mensajePremium.texto}</span>
-              <button onClick={() => setMensajePremium(null)} className="opacity-60 hover:opacity-100" aria-label="Cerrar aviso"><X size={14} /></button>
-            </div>
-          )}
-          <button
-            onClick={() => setMostrarResumen(true)}
-            className="w-full text-left bg-gradient-to-br from-jungle-900 to-jungle-950 hover:from-jungle-800 hover:to-jungle-900 rounded-2xl p-5 text-white relative overflow-hidden transition-colors"
-          >
-            <DollarSign size={80} className="absolute -right-3 -bottom-4 text-white/5" />
-            <p className="text-xs text-jungle-300 uppercase tracking-wide font-semibold mb-1">Ganancias totales</p>
-            <p className="font-display font-extrabold text-3xl">
-              {gananciasTotales === null ? '···' : formatearMXNCompleto(gananciasTotales)}
-            </p>
-            <p className="text-xs text-jungle-300 mt-2 relative flex items-center gap-1">
-              Ver estadísticas y Plan Premium <ChevronRight size={13} />
-            </p>
-          </button>
-        </div>
-      )}
+        {servicio && (
+          <div className="px-4 mb-5">
+            {mensajePremium && (
+              <div className={`rounded-xl p-3 mb-3 text-sm flex items-start gap-2 ${mensajePremium.tipo === 'exito' ? 'bg-green-50 text-green-800 border border-green-200'
+                : mensajePremium.tipo === 'pendiente' ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                  : 'bg-red-50 text-red-800 border border-red-200'
+                }`}>
+                <span className="flex-1">{mensajePremium.texto}</span>
+                <button onClick={() => setMensajePremium(null)} className="opacity-60 hover:opacity-100" aria-label="Cerrar aviso"><X size={14} /></button>
+              </div>
+            )}
+            <button
+              onClick={() => setMostrarResumen(true)}
+              className="w-full text-left bg-gradient-to-br from-jungle-900 to-jungle-950 hover:from-jungle-800 hover:to-jungle-900 rounded-2xl p-5 text-white relative overflow-hidden transition-colors"
+            >
+              <DollarSign size={80} className="absolute -right-3 -bottom-4 text-white/5" />
+              <p className="text-xs text-jungle-300 uppercase tracking-wide font-semibold mb-1">Ganancias totales</p>
+              <p className="font-display font-extrabold text-3xl">
+                {gananciasTotales === null ? '···' : formatearMXNCompleto(gananciasTotales)}
+              </p>
+              <p className="text-xs text-jungle-300 mt-2 relative flex items-center gap-1">
+                Ver estadísticas y Plan Premium <ChevronRight size={13} />
+              </p>
+            </button>
+          </div>
+        )}
 
       </div>
 
@@ -1343,266 +1344,266 @@ function PerfilPrestador({
                   </p>
                 </div>
                 <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={`${tab}-${abierta}`}
-                  initial={{ opacity: 0, x: 22 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -14, transition: { duration: 0.14 } }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                >
-          <div className="px-4 lg:px-0">
-                {/* ── TAB: Mi Servicio ── */}
-                {tab === 'servicio' && (
-              <div className="bg-white rounded-2xl border border-jungle-100 p-4 space-y-4">
-                {exito && (
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-3 flex items-center gap-2.5 text-sm text-green-800">
-                    <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
-                    <span className="flex-1">Cambios guardados.</span>
-                    <button type="button" onClick={abrirVistaPrevia} className="flex-shrink-0 h-9 px-3 rounded-lg bg-white border border-green-200 text-green-800 text-xs font-bold flex items-center gap-1.5 hover:bg-green-100">
-                      <Eye size={14} /> Ver cómo se ve
-                    </button>
-                  </div>
-                )}
-                {servicio.estado === 'rechazado' && (
-                  <TarjetaRechazo
-                    motivo={servicio.motivo_rechazo}
-                    nombreNegocio={servicio.nombre}
-                    codigo={servicio.codigo_seguimiento}
-                    onReenviar={reenviarARevision}
-                    reenviando={reenviando}
-                    pista="Corrige lo que se indica con el lápiz ✏️ de cada sección (información, precio, fotos) y toca “Volver a enviar a revisión”."
-                  />
-                )}
+                  <motion.div
+                    key={`${tab}-${abierta}`}
+                    initial={{ opacity: 0, x: 22 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14, transition: { duration: 0.14 } }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <div className="px-4 lg:px-0">
+                      {/* ── TAB: Mi Servicio ── */}
+                      {tab === 'servicio' && (
+                        <div className="bg-white rounded-2xl border border-jungle-100 p-4 space-y-4">
+                          {exito && (
+                            <div className="bg-green-50 border border-green-200 rounded-xl p-3 flex items-center gap-2.5 text-sm text-green-800">
+                              <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
+                              <span className="flex-1">Cambios guardados.</span>
+                              <button type="button" onClick={abrirVistaPrevia} className="flex-shrink-0 h-9 px-3 rounded-lg bg-white border border-green-200 text-green-800 text-xs font-bold flex items-center gap-1.5 hover:bg-green-100">
+                                <Eye size={14} /> Ver cómo se ve
+                              </button>
+                            </div>
+                          )}
+                          {servicio.estado === 'rechazado' && (
+                            <TarjetaRechazo
+                              motivo={servicio.motivo_rechazo}
+                              nombreNegocio={servicio.nombre}
+                              codigo={servicio.codigo_seguimiento}
+                              onReenviar={reenviarARevision}
+                              reenviando={reenviando}
+                              pista="Corrige lo que se indica con el lápiz ✏️ de cada sección (información, precio, fotos) y toca “Volver a enviar a revisión”."
+                            />
+                          )}
 
-                {/* Antes el "% de perfil completo" solo vivía dentro
+                          {/* Antes el "% de perfil completo" solo vivía dentro
                     del modal de Ganancias — si el prestador nunca lo
                     abría, nunca se enteraba de qué le faltaba para
                     tener la ficha lista. Ahora se ve justo aquí,
                     donde de verdad está editando los campos. */}
-                <div className="bg-jungle-50 rounded-xl p-3.5">
-                  <p className="text-xs font-semibold text-jungle-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                    <BarChart3 size={12} /> Perfil completo
-                  </p>
-                  <BarraPerfilCompleto servicio={servicio} fotos={fotos} />
-                </div>
+                          <div className="bg-jungle-50 rounded-xl p-3.5">
+                            <p className="text-xs font-semibold text-jungle-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                              <BarChart3 size={12} /> Perfil completo
+                            </p>
+                            <BarraPerfilCompleto servicio={servicio} fotos={fotos} />
+                          </div>
 
-                {/* Antes "Editar" revelaba un solo formulario con las
+                          {/* Antes "Editar" revelaba un solo formulario con las
                     12+ cosas de golpe (nombre, precio, horario, cómo
                     llegar, mascotas...) en una sola pared de campos —
                     saturaba, sobre todo en móvil. Ahora cada sección
                     es una tarjeta de solo lectura con su propio lápiz,
                     que abre un modal enfocado nada más en esa sección
                     (mismo patrón que el modal de "Iniciar sesión"). */}
-                <div className="space-y-3">
-                  <SeccionServicio titulo="Información básica" onEditar={() => abrirModal('basica')}>
-                    <InfoFila icono={<Store size={14} />} label="Categoría" valor={servicio.categoria} />
-                    <InfoFila icono={null} label="Municipio" valor={servicio.municipio} />
-                    <div className="bg-jungle-50 rounded-xl p-3">
-                      <p className="text-xs font-semibold text-jungle-500 mb-1">Descripción</p>
-                      <p className="text-sm text-jungle-800">{servicio.descripcion}</p>
-                    </div>
-                  </SeccionServicio>
-
-                  <SeccionServicio titulo="Precio y contacto" onEditar={() => abrirModal('precio')}>
-                    <InfoFila icono={null} label="Precio" valor={servicio.precio} />
-                    <InfoFila icono={<Phone size={14} />} label="Contacto" valor={servicio.contacto} />
-                  </SeccionServicio>
-
-                  <SeccionServicio titulo="Detalles para el turista" onEditar={() => abrirModal('detalles')}>
-                    <InfoFila icono={<Clock size={14} />} label="Horario"
-                      valor={servicio.horario ? (servicio.dias_abierto && servicio.dias_abierto !== 'Horario por día' ? `${servicio.horario} · ${servicio.dias_abierto}` : servicio.horario) : undefined} />
-                    <InfoFila icono={null} label="Duración" valor={servicio.duracion} />
-                    <InfoFila icono={null} label="Cómo llegar" valor={servicio.como_llegar} />
-                    <InfoFila icono={null} label="Consejo" valor={servicio.tip} />
-                    <InfoFila icono={null} label="🐾 Mascotas" valor={servicio.mascotas} />
-                    {parseIdeal(servicio.ideal_para).length > 0 && (
-                      <div>
-                        <p className="text-xs font-semibold text-jungle-500 mb-1.5">Ideal para</p>
-                        <div className="flex flex-wrap gap-2">
-                          {parseIdeal(servicio.ideal_para).map(id => {
-                            const op = IDEAL_OPCIONES.find(o => o.id === id);
-                            return op ? (
-                              <span key={id} className="text-xs px-2.5 py-1 bg-jungle-100 text-jungle-700 rounded-full font-medium">{op.label}</span>
-                            ) : null;
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </SeccionServicio>
-
-                  <div className="bg-jungle-50 rounded-xl p-3 flex items-center gap-3">
-                    <div>
-                      <p className="text-[10px] text-jungle-500 uppercase tracking-wide font-semibold">Código de seguimiento</p>
-                      <p className="font-display font-bold text-lg text-jungle-900 tracking-wider">{servicio.codigo_seguimiento}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ── TAB: Fotos ── */}
-            {tab === 'fotos' && (
-              <div className="bg-white rounded-2xl border border-jungle-100 p-4">
-                {servicio.estado === 'aprobado' ? (
-                  <GestorFotos codigoSeguimiento={servicio.codigo_seguimiento} fotosIniciales={fotos} onFotosActualizadas={setFotos}
-                    piesIniciales={servicio.fotos_pies && typeof servicio.fotos_pies === 'object' && !Array.isArray(servicio.fotos_pies) ? (servicio.fotos_pies as Record<string, string>) : {}}
-                    nombreNegocio={servicio.nombre} />
-                ) : (
-                  <div className="text-center py-8 text-jungle-400">
-                    <p className="text-sm font-medium mb-1">Fotos disponibles cuando el servicio sea aprobado.</p>
-                    <p className="text-xs">Estado actual: <strong>{labelEstado}</strong></p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ── TAB: Reservaciones (pieza 2 — sin pagos todavía) ── */}
-            {tab === 'reservaciones' && (
-              <PanelReservacionesPrestador
-                servicio={servicio}
-                mpConectado={!!servicio.mp_conectado}
-                conectandoMp={conectandoMp}
-                onConectarMp={conectarMercadoPago}
-                reservaciones={reservacionesEntrantes}
-                cargando={cargandoReservaciones}
-                guardandoConfig={guardandoReservConfig}
-                onGuardarConfig={(cfg) => actualizarConfigReservaciones({
-                  acepta_reservaciones: cfg.activar,
-                  politica_cancelacion: cfg.politica_cancelacion,
-                  monto_minimo: cfg.monto_minimo,
-                  mostrar_usd_reservacion: cfg.mostrar_usd_reservacion,
-                })}
-                onEliminar={() => actualizarConfigReservaciones({ eliminar_reservaciones: true })}
-                onGuardarFechas={(fechas) => actualizarConfigReservaciones({ fechas_bloqueadas: fechas })}
-                onResponder={responderReservacion}
-                onAbrirChat={(id, nombre) => setChatAbierto({ id, nombre })}
-              />
-            )}
-          </div>
-
-          {/* ── TAB: Enlaces y pagos ── */}
-          {tab === 'externa' && (() => {
-            const guardados = parseEnlaces(servicio.enlaces);
-            const firma = (l: EnlaceServicio[]) => JSON.stringify(l.map((x) => [x.id, x.tipo, x.url]));
-            const sucioEnlaces = firma(enlaces) !== firma(guardados);
-            const usados = new Set(enlaces.map((x) => x.tipo));
-            const disponibles = TIPOS_ENLACE.filter((t) => t.tipo === 'sitio' || t.tipo === 'otro' || !usados.has(t.tipo));
-            const tipoNuevo = TIPOS_ENLACE.find((t) => t.tipo === nuevoTipoEnlace);
-            const campoTxt = 'w-full h-12 rounded-xl border-[1.5px] border-jungle-100 bg-white/90 px-4 text-[16px] font-medium text-jungle-950 placeholder:text-jungle-300 focus:outline-none focus:border-jungle-600 focus:ring-4 focus:ring-jungle-600/10';
-            const modo = (t?: 'tel' | 'email' | 'url') => (t === 'tel' ? 'tel' : t === 'email' ? 'email' : t === 'url' ? 'url' : 'text');
-            return (
-              <div className="px-4 lg:px-0 space-y-4">
-                <TarjetaFormulario Icono={Share2} titulo="Redes y contacto" ayuda="Lo que el turista puede tocar en tu ficha" orden={0}>
-                  {enlaces.length > 0 ? (
-                    <ul className="divide-y divide-jungle-100/80 mb-4">
-                      {enlaces.map((en) => {
-                        const auto = ID_ENLACE_AUTOMATICO.includes(en.id);
-                        const editando = editandoEnlace === en.id;
-                        const t = TIPOS_ENLACE.find((x) => x.tipo === en.tipo);
-                        return (
-                          <li key={en.id} className="py-3 first:pt-0">
-                            <div className="flex items-center gap-3">
-                              <LogoRed tipo={en.tipo} size={42} />
-                              <div className="min-w-0 flex-1">
-                                <p className="font-display font-bold text-[14.5px] text-jungle-950 leading-tight">{t?.etiqueta ?? 'Enlace'}</p>
-                                <p className="text-[13px] text-jungle-600 truncate">{auto ? 'Desde tu contacto · ' : ''}{textoCortoEnlace(en.tipo, en.url)}</p>
+                          <div className="space-y-3">
+                            <SeccionServicio titulo="Información básica" onEditar={() => abrirModal('basica')}>
+                              <InfoFila icono={<Store size={14} />} label="Categoría" valor={servicio.categoria} />
+                              <InfoFila icono={null} label="Municipio" valor={servicio.municipio} />
+                              <div className="bg-jungle-50 rounded-xl p-3">
+                                <p className="text-xs font-semibold text-jungle-500 mb-1">Descripción</p>
+                                <p className="text-sm text-jungle-800">{servicio.descripcion}</p>
                               </div>
-                              {!auto && (
-                                <>
-                                  <button type="button" aria-label={editando ? 'Listo' : `Editar ${t?.etiqueta}`}
-                                    onClick={() => (editando ? aplicarEdicionEnlace() : (setEditandoEnlace(en.id), setTextoEditando(textoCortoEnlace(en.tipo, en.url))))}
-                                    className={`h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${editando ? 'bg-jungle-700 text-white' : 'bg-jungle-50 text-jungle-700 ring-1 ring-jungle-100 hover:bg-jungle-100'}`}>
-                                    {editando ? <Check size={17} /> : <Pencil size={16} />}
-                                  </button>
-                                  <button type="button" aria-label={`Quitar ${t?.etiqueta}`} onClick={() => eliminarEnlace(en.id)}
-                                    className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 text-jungle-300 hover:bg-red-50 hover:text-red-600 transition-colors">
-                                    <Trash2 size={16} />
-                                  </button>
-                                </>
+                            </SeccionServicio>
+
+                            <SeccionServicio titulo="Precio y contacto" onEditar={() => abrirModal('precio')}>
+                              <InfoFila icono={null} label="Precio" valor={servicio.precio} />
+                              <InfoFila icono={<Phone size={14} />} label="Contacto" valor={servicio.contacto} />
+                            </SeccionServicio>
+
+                            <SeccionServicio titulo="Detalles para el turista" onEditar={() => abrirModal('detalles')}>
+                              <InfoFila icono={<Clock size={14} />} label="Horario"
+                                valor={servicio.horario ? (servicio.dias_abierto && servicio.dias_abierto !== 'Horario por día' ? `${servicio.horario} · ${servicio.dias_abierto}` : servicio.horario) : undefined} />
+                              <InfoFila icono={null} label="Duración" valor={servicio.duracion} />
+                              <InfoFila icono={null} label="Cómo llegar" valor={servicio.como_llegar} />
+                              <InfoFila icono={null} label="Consejo" valor={servicio.tip} />
+                              <InfoFila icono={null} label="🐾 Mascotas" valor={servicio.mascotas} />
+                              {parseIdeal(servicio.ideal_para).length > 0 && (
+                                <div>
+                                  <p className="text-xs font-semibold text-jungle-500 mb-1.5">Ideal para</p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {parseIdeal(servicio.ideal_para).map(id => {
+                                      const op = IDEAL_OPCIONES.find(o => o.id === id);
+                                      return op ? (
+                                        <span key={id} className="text-xs px-2.5 py-1 bg-jungle-100 text-jungle-700 rounded-full font-medium">{op.label}</span>
+                                      ) : null;
+                                    })}
+                                  </div>
+                                </div>
                               )}
+                            </SeccionServicio>
+
+                            <div className="bg-jungle-50 rounded-xl p-3 flex items-center gap-3">
+                              <div>
+                                <p className="text-[10px] text-jungle-500 uppercase tracking-wide font-semibold">Código de seguimiento</p>
+                                <p className="font-display font-bold text-lg text-jungle-900 tracking-wider">{servicio.codigo_seguimiento}</p>
+                              </div>
                             </div>
-                            {editando && (
-                              <input value={textoEditando} onChange={(e) => setTextoEditando(e.target.value)} autoFocus
-                                onKeyDown={(e) => { if (e.key === 'Enter') aplicarEdicionEnlace(); }}
-                                inputMode={modo(t?.teclado)} placeholder={t?.entrada} className={campoTxt + ' mt-3'} />
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-jungle-500 mb-4">Aún no tienes redes agregadas. Elige una para empezar.</p>
-                  )}
+                          </div>
+                        </div>
+                      )}
 
-                  <p className="text-[13px] font-semibold text-jungle-700 mb-2.5">Agregar</p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {disponibles.map((t) => {
-                      const activo = nuevoTipoEnlace === t.tipo;
+                      {/* ── TAB: Fotos ── */}
+                      {tab === 'fotos' && (
+                        <div className="bg-white rounded-2xl border border-jungle-100 p-4">
+                          {servicio.estado === 'aprobado' ? (
+                            <GestorFotos codigoSeguimiento={servicio.codigo_seguimiento} fotosIniciales={fotos} onFotosActualizadas={setFotos}
+                              piesIniciales={servicio.fotos_pies && typeof servicio.fotos_pies === 'object' && !Array.isArray(servicio.fotos_pies) ? (servicio.fotos_pies as Record<string, string>) : {}}
+                              nombreNegocio={servicio.nombre} />
+                          ) : (
+                            <div className="text-center py-8 text-jungle-400">
+                              <p className="text-sm font-medium mb-1">Fotos disponibles cuando el servicio sea aprobado.</p>
+                              <p className="text-xs">Estado actual: <strong>{labelEstado}</strong></p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* ── TAB: Reservaciones (pieza 2 — sin pagos todavía) ── */}
+                      {tab === 'reservaciones' && (
+                        <PanelReservacionesPrestador
+                          servicio={servicio}
+                          mpConectado={!!servicio.mp_conectado}
+                          conectandoMp={conectandoMp}
+                          onConectarMp={conectarMercadoPago}
+                          reservaciones={reservacionesEntrantes}
+                          cargando={cargandoReservaciones}
+                          guardandoConfig={guardandoReservConfig}
+                          onGuardarConfig={(cfg) => actualizarConfigReservaciones({
+                            acepta_reservaciones: cfg.activar,
+                            politica_cancelacion: cfg.politica_cancelacion,
+                            monto_minimo: cfg.monto_minimo,
+                            mostrar_usd_reservacion: cfg.mostrar_usd_reservacion,
+                          })}
+                          onEliminar={() => actualizarConfigReservaciones({ eliminar_reservaciones: true })}
+                          onGuardarFechas={(fechas) => actualizarConfigReservaciones({ fechas_bloqueadas: fechas })}
+                          onResponder={responderReservacion}
+                          onAbrirChat={(id, nombre) => setChatAbierto({ id, nombre })}
+                        />
+                      )}
+                    </div>
+
+                    {/* ── TAB: Enlaces y pagos ── */}
+                    {tab === 'externa' && (() => {
+                      const guardados = parseEnlaces(servicio.enlaces);
+                      const firma = (l: EnlaceServicio[]) => JSON.stringify(l.map((x) => [x.id, x.tipo, x.url]));
+                      const sucioEnlaces = firma(enlaces) !== firma(guardados);
+                      const usados = new Set(enlaces.map((x) => x.tipo));
+                      const disponibles = TIPOS_ENLACE.filter((t) => t.tipo === 'sitio' || t.tipo === 'otro' || !usados.has(t.tipo));
+                      const tipoNuevo = TIPOS_ENLACE.find((t) => t.tipo === nuevoTipoEnlace);
+                      const campoTxt = 'w-full h-12 rounded-xl border-[1.5px] border-jungle-100 bg-white/90 px-4 text-[16px] font-medium text-jungle-950 placeholder:text-jungle-300 focus:outline-none focus:border-jungle-600 focus:ring-4 focus:ring-jungle-600/10';
+                      const modo = (t?: 'tel' | 'email' | 'url') => (t === 'tel' ? 'tel' : t === 'email' ? 'email' : t === 'url' ? 'url' : 'text');
                       return (
-                        <button key={t.tipo} type="button" aria-pressed={activo}
-                          onClick={() => { setNuevoTipoEnlace(activo ? null : t.tipo); setNuevaUrlEnlace(''); }}
-                          className={`flex flex-col items-center gap-1.5 rounded-2xl border-[1.5px] py-2.5 px-1 transition-all ${activo ? 'border-jungle-600 bg-jungle-50 ring-[3px] ring-jungle-600/10' : 'border-jungle-100 bg-white/80 hover:border-jungle-300'}`}>
-                          <LogoRed tipo={t.tipo} size={40} />
-                          <span className="text-[11.5px] font-semibold text-jungle-800 leading-tight text-center">{t.etiqueta}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {tipoNuevo && (
-                    <div className="mt-3.5 flex gap-2">
-                      <input value={nuevaUrlEnlace} onChange={(e) => setNuevaUrlEnlace(e.target.value)} autoFocus
-                        onKeyDown={(e) => { if (e.key === 'Enter') agregarEnlace(); }}
-                        inputMode={modo(tipoNuevo.teclado)} placeholder={tipoNuevo.entrada} aria-label={`${tipoNuevo.etiqueta}: usuario, número o enlace`}
-                        className={campoTxt + ' flex-1 min-w-0'} />
-                      <button type="button" onClick={agregarEnlace} disabled={!nuevaUrlEnlace.trim()}
-                        className="h-12 px-5 rounded-xl bg-jungle-700 hover:bg-jungle-800 disabled:opacity-40 text-white text-sm font-bold flex items-center gap-1.5">
-                        <Plus size={16} /> Agregar
-                      </button>
-                    </div>
-                  )}
-                </TarjetaFormulario>
+                        <div className="px-4 lg:px-0 space-y-4">
+                          <TarjetaFormulario Icono={Share2} titulo="Redes y contacto" ayuda="Lo que el turista puede tocar en tu ficha" orden={0}>
+                            {enlaces.length > 0 ? (
+                              <ul className="divide-y divide-jungle-100/80 mb-4">
+                                {enlaces.map((en) => {
+                                  const auto = ID_ENLACE_AUTOMATICO.includes(en.id);
+                                  const editando = editandoEnlace === en.id;
+                                  const t = TIPOS_ENLACE.find((x) => x.tipo === en.tipo);
+                                  return (
+                                    <li key={en.id} className="py-3 first:pt-0">
+                                      <div className="flex items-center gap-3">
+                                        <LogoRed tipo={en.tipo} size={42} />
+                                        <div className="min-w-0 flex-1">
+                                          <p className="font-display font-bold text-[14.5px] text-jungle-950 leading-tight">{t?.etiqueta ?? 'Enlace'}</p>
+                                          <p className="text-[13px] text-jungle-600 truncate">{auto ? 'Desde tu contacto · ' : ''}{textoCortoEnlace(en.tipo, en.url)}</p>
+                                        </div>
+                                        {!auto && (
+                                          <>
+                                            <button type="button" aria-label={editando ? 'Listo' : `Editar ${t?.etiqueta}`}
+                                              onClick={() => (editando ? aplicarEdicionEnlace() : (setEditandoEnlace(en.id), setTextoEditando(textoCortoEnlace(en.tipo, en.url))))}
+                                              className={`h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${editando ? 'bg-jungle-700 text-white' : 'bg-jungle-50 text-jungle-700 ring-1 ring-jungle-100 hover:bg-jungle-100'}`}>
+                                              {editando ? <Check size={17} /> : <Pencil size={16} />}
+                                            </button>
+                                            <button type="button" aria-label={`Quitar ${t?.etiqueta}`} onClick={() => eliminarEnlace(en.id)}
+                                              className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 text-jungle-300 hover:bg-red-50 hover:text-red-600 transition-colors">
+                                              <Trash2 size={16} />
+                                            </button>
+                                          </>
+                                        )}
+                                      </div>
+                                      {editando && (
+                                        <input value={textoEditando} onChange={(e) => setTextoEditando(e.target.value)} autoFocus
+                                          onKeyDown={(e) => { if (e.key === 'Enter') aplicarEdicionEnlace(); }}
+                                          inputMode={modo(t?.teclado)} placeholder={t?.entrada} className={campoTxt + ' mt-3'} />
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            ) : (
+                              <p className="text-sm text-jungle-500 mb-4">Aún no tienes redes agregadas. Elige una para empezar.</p>
+                            )}
 
-                {/* Cuenta de cobro — a dónde le llega su parte al prestador. Mercado Pago es una
+                            <p className="text-[13px] font-semibold text-jungle-700 mb-2.5">Agregar</p>
+                            <div className="grid grid-cols-4 gap-2">
+                              {disponibles.map((t) => {
+                                const activo = nuevoTipoEnlace === t.tipo;
+                                return (
+                                  <button key={t.tipo} type="button" aria-pressed={activo}
+                                    onClick={() => { setNuevoTipoEnlace(activo ? null : t.tipo); setNuevaUrlEnlace(''); }}
+                                    className={`flex flex-col items-center gap-1.5 rounded-2xl border-[1.5px] py-2.5 px-1 transition-all ${activo ? 'border-jungle-600 bg-jungle-50 ring-[3px] ring-jungle-600/10' : 'border-jungle-100 bg-white/80 hover:border-jungle-300'}`}>
+                                    <LogoRed tipo={t.tipo} size={40} />
+                                    <span className="text-[11.5px] font-semibold text-jungle-800 leading-tight text-center">{t.etiqueta}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {tipoNuevo && (
+                              <div className="mt-3.5 flex gap-2">
+                                <input value={nuevaUrlEnlace} onChange={(e) => setNuevaUrlEnlace(e.target.value)} autoFocus
+                                  onKeyDown={(e) => { if (e.key === 'Enter') agregarEnlace(); }}
+                                  inputMode={modo(tipoNuevo.teclado)} placeholder={tipoNuevo.entrada} aria-label={`${tipoNuevo.etiqueta}: usuario, número o enlace`}
+                                  className={campoTxt + ' flex-1 min-w-0'} />
+                                <button type="button" onClick={agregarEnlace} disabled={!nuevaUrlEnlace.trim()}
+                                  className="h-12 px-5 rounded-xl bg-jungle-700 hover:bg-jungle-800 disabled:opacity-40 text-white text-sm font-bold flex items-center gap-1.5">
+                                  <Plus size={16} /> Agregar
+                                </button>
+                              </div>
+                            )}
+                          </TarjetaFormulario>
+
+                          {/* Cuenta de cobro — a dónde le llega su parte al prestador. Mercado Pago es una
                     conexión real (OAuth). */}
-                <TarjetaFormulario Icono={DollarSign} titulo="Pagos" ayuda="Dónde recibes tu parte de cada reservación" orden={1}>
-                  <div className="flex items-center gap-3">
-                    <span className="h-[42px] w-[42px] rounded-[12px] bg-[#009EE3] text-white flex items-center justify-center flex-shrink-0 font-black text-[13px] shadow-sm">MP</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-display font-bold text-[14.5px] text-jungle-950 leading-tight">Mercado Pago</p>
-                      <p className="text-[13px] text-jungle-600 truncate">{servicio.mp_conectado ? (servicio.mp_user_id ? `Cuenta #${servicio.mp_user_id}` : 'Cuenta conectada') : 'Aún sin conectar'}</p>
-                    </div>
-                    <span className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full flex-shrink-0 ${servicio.mp_conectado ? 'bg-jungle-100 text-jungle-800' : 'bg-amber-100 text-amber-800'}`}>
-                      {servicio.mp_conectado ? 'Conectada' : 'Sin conectar'}
-                    </span>
-                  </div>
-                  {servicio.mp_conectado ? (
-                    <button type="button" onClick={desconectarMercadoPago} className="mt-3.5 text-[13px] font-bold text-jungle-500 hover:text-red-600">
-                      Desconectar cuenta
-                    </button>
-                  ) : (
-                    <button type="button" onClick={conectarMercadoPago} disabled={conectandoMp}
-                      className="mt-3.5 w-full h-12 rounded-xl bg-[#009EE3] hover:bg-[#0089C7] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
-                      {conectandoMp ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                      Conectar con Mercado Pago
-                    </button>
-                  )}
-                  <p className="text-xs text-jungle-500 mt-3 leading-snug">Comisión por reservación pagada: 15 % (10 % TuxtlasGO + ~5 % Mercado Pago); tú recibes ~85 % directo a tu cuenta.</p>
-                </TarjetaFormulario>
+                          <TarjetaFormulario Icono={DollarSign} titulo="Pagos" ayuda="Dónde recibes tu parte de cada reservación" orden={1}>
+                            <div className="flex items-center gap-3">
+                              <span className="h-[42px] w-[42px] rounded-[12px] bg-[#009EE3] text-white flex items-center justify-center flex-shrink-0 font-black text-[13px] shadow-sm">MP</span>
+                              <div className="min-w-0 flex-1">
+                                <p className="font-display font-bold text-[14.5px] text-jungle-950 leading-tight">Mercado Pago</p>
+                                <p className="text-[13px] text-jungle-600 truncate">{servicio.mp_conectado ? (servicio.mp_user_id ? `Cuenta #${servicio.mp_user_id}` : 'Cuenta conectada') : 'Aún sin conectar'}</p>
+                              </div>
+                              <span className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full flex-shrink-0 ${servicio.mp_conectado ? 'bg-jungle-100 text-jungle-800' : 'bg-amber-100 text-amber-800'}`}>
+                                {servicio.mp_conectado ? 'Conectada' : 'Sin conectar'}
+                              </span>
+                            </div>
+                            {servicio.mp_conectado ? (
+                              <button type="button" onClick={desconectarMercadoPago} className="mt-3.5 text-[13px] font-bold text-jungle-500 hover:text-red-600">
+                                Desconectar cuenta
+                              </button>
+                            ) : (
+                              <button type="button" onClick={conectarMercadoPago} disabled={conectandoMp}
+                                className="mt-3.5 w-full h-12 rounded-xl bg-[#009EE3] hover:bg-[#0089C7] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+                                {conectandoMp ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                                Conectar con Mercado Pago
+                              </button>
+                            )}
+                            <p className="text-xs text-jungle-500 mt-3 leading-snug">Comisión por reservación pagada: 15 % (10 % TuxtlasGO + ~5 % Mercado Pago); tú recibes ~85 % directo a tu cuenta.</p>
+                          </TarjetaFormulario>
 
-                {sucioEnlaces && (
-                  <div className="sticky bottom-[84px] lg:bottom-4 z-30 flex items-center gap-2.5 rounded-2xl bg-jungle-950 text-white pl-4 pr-2.5 py-2.5 shadow-2xl animate-fade-in" role="status">
-                    <span className="flex-1 text-[13.5px] font-semibold">Tienes cambios sin guardar</span>
-                    <button type="button" onClick={() => { setEnlaces(guardados); setEditandoEnlace(null); setNuevoTipoEnlace(null); }} className="h-10 px-3 text-sm font-bold text-jungle-200">Descartar</button>
-                    <button type="button" onClick={guardarEnlaces} disabled={guardandoEnlaces}
-                      className="h-10 px-5 rounded-xl bg-jungle-400 text-jungle-950 text-sm font-bold flex items-center gap-1.5 disabled:opacity-60">
-                      {guardandoEnlaces && <Loader2 size={15} className="animate-spin" />} Guardar
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-                </motion.div>
+                          {sucioEnlaces && (
+                            <div className="sticky bottom-[84px] lg:bottom-4 z-30 flex items-center gap-2.5 rounded-2xl bg-jungle-950 text-white pl-4 pr-2.5 py-2.5 shadow-2xl animate-fade-in" role="status">
+                              <span className="flex-1 text-[13.5px] font-semibold">Tienes cambios sin guardar</span>
+                              <button type="button" onClick={() => { setEnlaces(guardados); setEditandoEnlace(null); setNuevoTipoEnlace(null); }} className="h-10 px-3 text-sm font-bold text-jungle-200">Descartar</button>
+                              <button type="button" onClick={guardarEnlaces} disabled={guardandoEnlaces}
+                                className="h-10 px-5 rounded-xl bg-jungle-400 text-jungle-950 text-sm font-bold flex items-center gap-1.5 disabled:opacity-60">
+                                {guardandoEnlaces && <Loader2 size={15} className="animate-spin" />} Guardar
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </motion.div>
                 </AnimatePresence>
               </div>
             </div>
@@ -1680,6 +1681,8 @@ function PerfilPrestador({
                 </div>
               </TarjetaFormulario>
 
+
+
               <TarjetaFormulario Icono={MapPin} titulo="Ubicación" ayuda="Dónde te encuentran" orden={1}>
                 <div className="space-y-5">
                   <div>
@@ -1718,10 +1721,30 @@ function PerfilPrestador({
                         placeholder={estadoForm === 'Veracruz' ? 'Municipio. Ej: Xalapa' : 'Municipio o ciudad. Ej: Villahermosa'}
                         className={campo + (estadoForm === 'Veracruz' ? ' mt-3' : '')} />
                     )}
+                    {servicio && (
+                      <MiniMapaUbicacion
+                        ubicacion={servicio.lat != null && servicio.lng != null
+                          ? [Number(servicio.lat), Number(servicio.lng)]
+                          : null}
+                        onGuardar={async ([lat, lng]) => {
+                          const r = await fetch('/api/servicios/editar', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+                            body: JSON.stringify({ lat, lng, municipio: form.municipio }),
+                          });
+                          const data = await r.json();
+                          if (!r.ok) throw new Error(data.error);
+                          setServicio(data.servicio);
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
               </TarjetaFormulario>
             </div>
+
+
+
 
             <TarjetaFormulario Icono={FileText} titulo="Descripción" ayuda="Qué ofreces, precios, qué te hace especial" orden={2} className="flex flex-col min-h-[440px] lg:min-h-0 lg:h-full lg:m-0">
               <Suspense fallback={<CargandoCampo alto={340} />}>
@@ -1731,6 +1754,12 @@ function PerfilPrestador({
           </ModalEditarSeccion>
         );
       })()}
+
+
+
+
+
+
 
       {modalEditar === 'precio' && (() => {
         const pp = parsearPrecio(form.precio) ?? { nivel: 'razonable' as NivelPrecio, min: 150, max: 400 };
@@ -1779,7 +1808,7 @@ function PerfilPrestador({
               className="order-1 lg:order-2 lg:min-h-0 lg:overflow-y-auto">
               <Suspense fallback={<CargandoCampo alto={320} />}>
                 <SelectorRangoPrecio nivel={pp.nivel} min={pp.min} max={pp.max}
-                onChange={(v) => setForm({ ...form, precio: formatearPrecio(v.nivel, v.min, v.max) })} />
+                  onChange={(v) => setForm({ ...form, precio: formatearPrecio(v.nivel, v.min, v.max) })} />
               </Suspense>
             </TarjetaFormulario>
           </ModalEditarSeccion>
@@ -2192,11 +2221,10 @@ function PanelReservacionesPrestador({
                   {r.estado === 'confirmada' && r.pago_estado === 'pagado' && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">$ Pagado</span>
                   )}
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    r.estado === 'confirmada' ? 'bg-green-100 text-green-800'
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${r.estado === 'confirmada' ? 'bg-green-100 text-green-800'
                     : r.estado === 'rechazada' ? 'bg-red-100 text-red-800'
-                    : 'bg-jungle-100 text-jungle-500'
-                  }`}>
+                      : 'bg-jungle-100 text-jungle-500'
+                    }`}>
                     {r.estado === 'confirmada' ? 'Confirmada' : r.estado === 'rechazada' ? 'Rechazada' : 'Cancelada'}
                   </span>
                 </div>

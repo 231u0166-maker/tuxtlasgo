@@ -156,6 +156,8 @@ export default function AppShell() {
   // Sin GPS (interior, permiso negado): se pide tocar en el mapa el punto de salida
   const [pendienteOrigen, setPendienteOrigen] = useState<{
     destino: Coord;
+    // Itinerario con varias paradas: todas, en orden (destino = la última)
+    destinos?: Coord[];
     paradas: { coord: Coord; orden: number }[];
     nombre: string;
   } | null>(null);
@@ -572,10 +574,18 @@ export default function AppShell() {
     // MapScreen.tsx), igual que en verEnMapa.
     const paradas = lugares.map((l, i) => ({ coord: l.coords as Coord, orden: i + 1 }));
     const origen = await obtenerMiUbicacionActual();
-    const puntosRuta: Coord[] = origen
-      ? [origen, ...lugares.map((l) => l.coords as Coord)]
-      : lugares.map((l) => l.coords as Coord);
-    await calcularRuta(puntosRuta, paradas, 'auto', `Ruta a ${lugares[lugares.length - 1].nombre} (${lugares.length} paradas)`);
+    const coordsParadas = lugares.map((l) => l.coords as Coord);
+    const nombreRuta = `Ruta a ${lugares[lugares.length - 1].nombre} (${lugares.length} paradas)`;
+    if (!origen) {
+      // Sin GPS no se inventa que sales de la primera parada: se muestran las
+      // paradas y se pide tocar en el mapa el punto de salida (igual que irAPunto).
+      await calcularRuta(coordsParadas, paradas, 'auto', nombreRuta);
+      setPendienteOrigen({ destino: coordsParadas[coordsParadas.length - 1], destinos: coordsParadas, paradas, nombre: nombreRuta });
+      setCargandoRuta(false);
+      mostrarMapaConRuta();
+      return;
+    }
+    await calcularRuta([origen, ...coordsParadas], paradas, 'auto', nombreRuta);
     setCargandoRuta(false);
     mostrarMapaConRuta();
   };
@@ -588,7 +598,7 @@ export default function AppShell() {
     setMiUbicacion(origen);
     setCargandoRuta(true);
     setErrorRuta(null);
-    await calcularRuta([origen, pend.destino], pend.paradas, 'auto', pend.nombre, 'Punto de salida');
+    await calcularRuta([origen, ...(pend.destinos ?? [pend.destino])], pend.paradas, 'auto', pend.nombre, 'Punto de salida');
     setCargandoRuta(false);
   };
 

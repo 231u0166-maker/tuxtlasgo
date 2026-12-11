@@ -212,7 +212,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       eliminar_reservaciones,
       // Volver a enviar a revisión una solicitud rechazada, ya corregida.
       reenviar_revision,
-
+      // Ubicación nueva desde el mini mapa.
+      lat, lng,
     } = req.body ?? {};
 
     const campos: string[] = [];
@@ -228,10 +229,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       campos.push(`categoria = $${idx++}`);
       valores.push(categoria);
     }
+
+    // ── Municipio y ubicación ────────────────────────────────
+    const MUNICIPIOS_TUXTLAS = ['Catemaco', 'San Andrés Tuxtla', 'Santiago Tuxtla'];
+    const mueve = lat != null && lng != null;
+    if (mueve && !(Number(lat) >= 14.3 && Number(lat) <= 32.8 &&
+        Number(lng) >= -118.5 && Number(lng) <= -86.6)) {
+      return res.status(400).json({ error: 'Ubicación inválida' });
+    }
+
     if (municipio) {
       // Mismo criterio que el registro: los 3 municipios de Los Tuxtlas,
       // o "Municipio, Estado" con un estado real de México.
-      const MUNICIPIOS_TUXTLAS = ['Catemaco', 'San Andrés Tuxtla', 'Santiago Tuxtla'];
       const ESTADOS_VALIDOS = [
         'Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas',
         'Chihuahua', 'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Guanajuato',
@@ -239,8 +248,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí',
         'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas',
       ];
-
-
       const i = typeof municipio === 'string' ? municipio.lastIndexOf(', ') : -1;
       const valido =
         typeof municipio === 'string' &&
@@ -250,75 +257,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             ESTADOS_VALIDOS.includes(municipio.slice(i + 2)) &&
             /[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/.test(municipio.slice(0, i))));
       if (!valido) return res.status(400).json({ error: 'Municipio no válido' });
-      // Hallazgo real de campo: un negocio de Villahermosa (Mira Flores)
-      // quedó guardado como "Catemaco" porque aquí solo se revisaba el
-      // formato del municipio, no si coincidía con la ubicación marcada
-      // al registrarse — y el registro sí hace esa comprobación. Mismo
-      // criterio y misma caja que api/servicios/registro.ts.
-
-      const pos = await pool.query('SELECT lat, lng FROM servicios WHERE id = $1', [servicioId]);
-      const lat = pos.rows[0]?.lat;
-      const lng = pos.rows[0]?.lng;
-      if (lat != null && lng != null) {
-        const mueve = lat !== undefined || lng !== undefined;
-        if (mueve && !(Number(lat) >= 14.3 && Number(lat) <= 32.8 &&
-          Number(lng) >= -118.5 && Number(lng) <= -86.6)) {
-          return res.status(400).json({ error: 'Ubicación inválida' });
-        }
-
-        const MUNICIPIOS_TUXTLAS = ['Catemaco', 'San Andrés Tuxtla', 'Santiago Tuxtla'];
-
-        if (municipio) {
-          const ESTADOS_VALIDOS = [
-            'Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas',
-            'Chihuahua', 'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Guanajuato',
-            'Guerrero', 'Hidalgo', 'Jalisco', 'México', 'Michoacán', 'Morelos', 'Nayarit',
-            'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí',
-            'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas',
-          ];
-          const i = typeof municipio === 'string' ? municipio.lastIndexOf(', ') : -1;
-          const valido =
-            typeof municipio === 'string' &&
-            municipio.length <= 100 &&
-            (MUNICIPIOS_TUXTLAS.includes(municipio) ||
-              (i >= 2 &&
-                ESTADOS_VALIDOS.includes(municipio.slice(i + 2)) &&
-                /[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/.test(municipio.slice(0, i))));
-          if (!valido) return res.status(400).json({ error: 'Municipio no válido' });
-          campos.push(`municipio = $${idx++}`);
-          valores.push(municipio);
-        }
-
-        // Si dice estar en Los Tuxtlas, el pin debe caer dentro de la región
-        if (mueve || municipio) {
-          const act = await pool.query('SELECT municipio, lat, lng FROM servicios WHERE id = $1', [servicioId]);
-          const muni = municipio || act.rows[0].municipio;
-          const la = mueve ? lat : act.rows[0].lat;
-          const ln = mueve ? lng : act.rows[0].lng;
-          if (MUNICIPIOS_TUXTLAS.includes(muni) && la != null && ln != null &&
-            !(Number(la) >= 18.2 && Number(la) <= 18.85 && Number(ln) >= -95.65 && Number(ln) <= -94.8)) {
-            return res.status(400).json({ error: 'Esa ubicación está fuera de Los Tuxtlas. Cambia también el municipio.' });
-          }
-        }
-
-        if (mueve) {
-          campos.push(`lat = $${idx++}`);
-          valores.push(Number(lat));
-          campos.push(`lng = $${idx++}`);
-          valores.push(Number(lng));
-        }
-        const la = Number(lat);
-        const ln = Number(lng);
-        const dentro = la >= 18.2 && la <= 18.85 && ln >= -95.65 && ln <= -94.8;
-        if (!dentro) {
-          return res.status(400).json({
-            error: 'La ubicación de tu negocio está fuera de Los Tuxtlas — escribe el lugar real como "Municipio, Estado" (ej. "Villahermosa, Tabasco")',
-          });
-        }
-      }
       campos.push(`municipio = $${idx++}`);
       valores.push(municipio);
     }
+
+    // Hallazgo real de campo: un negocio de Villahermosa quedó guardado como
+    // "Catemaco". Si dice estar en Los Tuxtlas, el pin debe caer en la región.
+    if (mueve || municipio) {
+      const act = await pool.query('SELECT municipio, lat, lng FROM servicios WHERE id = $1', [servicioId]);
+      const muni = municipio || act.rows[0].municipio;
+      const la = mueve ? lat : act.rows[0].lat;
+      const ln = mueve ? lng : act.rows[0].lng;
+      if (MUNICIPIOS_TUXTLAS.includes(muni) && la != null && ln != null &&
+          !(Number(la) >= 18.2 && Number(la) <= 18.85 && Number(ln) >= -95.65 && Number(ln) <= -94.8)) {
+        return res.status(400).json({
+          error: 'La ubicación de tu negocio está fuera de Los Tuxtlas — escribe el lugar real como "Municipio, Estado" (ej. "Villahermosa, Tabasco")',
+        });
+      }
+    }
+
+    if (mueve) {
+      campos.push(`lat = $${idx++}`);
+      valores.push(Number(lat));
+      campos.push(`lng = $${idx++}`);
+      valores.push(Number(lng));
+    }
+
     if (descripcion?.trim()?.length >= 20) {
       campos.push(`descripcion = $${idx++}`);
       valores.push(descripcion.trim());
@@ -331,8 +295,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       campos.push(`contacto = $${idx++}`);
       valores.push(contacto.trim());
     }
-
-
 
     // ── Campos nuevos para PlaceCard completa ────────────────
     if (typeof horario === 'string') {

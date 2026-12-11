@@ -263,28 +263,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const mueve = lat !== undefined || lng !== undefined;
         if (mueve && !(Number(lat) >= 14.3 && Number(lat) <= 32.8 &&
           Number(lng) >= -118.5 && Number(lng) <= -86.6)) {
-          return res.status(400).json({
-            error: `Ubicación inválida. Llegó lat=${JSON.stringify(lat)} lng=${JSON.stringify(lng)}`,
-          });
+          return res.status(400).json({ error: 'Ubicación inválida' });
         }
+
+        const MUNICIPIOS_TUXTLAS = ['Catemaco', 'San Andrés Tuxtla', 'Santiago Tuxtla'];
+
+        if (municipio) {
+          const ESTADOS_VALIDOS = [
+            'Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas',
+            'Chihuahua', 'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Guanajuato',
+            'Guerrero', 'Hidalgo', 'Jalisco', 'México', 'Michoacán', 'Morelos', 'Nayarit',
+            'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí',
+            'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas',
+          ];
+          const i = typeof municipio === 'string' ? municipio.lastIndexOf(', ') : -1;
+          const valido =
+            typeof municipio === 'string' &&
+            municipio.length <= 100 &&
+            (MUNICIPIOS_TUXTLAS.includes(municipio) ||
+              (i >= 2 &&
+                ESTADOS_VALIDOS.includes(municipio.slice(i + 2)) &&
+                /[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/.test(municipio.slice(0, i))));
+          if (!valido) return res.status(400).json({ error: 'Municipio no válido' });
+          campos.push(`municipio = $${idx++}`);
+          valores.push(municipio);
+        }
+
+        // Si dice estar en Los Tuxtlas, el pin debe caer dentro de la región
         if (mueve || municipio) {
           const act = await pool.query('SELECT municipio, lat, lng FROM servicios WHERE id = $1', [servicioId]);
           const muni = municipio || act.rows[0].municipio;
           const la = mueve ? lat : act.rows[0].lat;
           const ln = mueve ? lng : act.rows[0].lng;
-          const enTuxtlas = ['Catemaco', 'San Andrés Tuxtla', 'Santiago Tuxtla'].includes(muni);
-          if (enTuxtlas && la != null && ln != null &&
+          if (MUNICIPIOS_TUXTLAS.includes(muni) && la != null && ln != null &&
             !(Number(la) >= 18.2 && Number(la) <= 18.85 && Number(ln) >= -95.65 && Number(ln) <= -94.8)) {
             return res.status(400).json({ error: 'Esa ubicación está fuera de Los Tuxtlas. Cambia también el municipio.' });
           }
         }
+
         if (mueve) {
           campos.push(`lat = $${idx++}`);
-          valores.push(lat);
+          valores.push(Number(lat));
           campos.push(`lng = $${idx++}`);
-          valores.push(lng);
+          valores.push(Number(lng));
         }
-
         const la = Number(lat);
         const ln = Number(lng);
         const dentro = la >= 18.2 && la <= 18.85 && ln >= -95.65 && ln <= -94.8;

@@ -261,9 +261,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const lng = pos.rows[0]?.lng;
       if (lat != null && lng != null) {
         const mueve = lat !== undefined || lng !== undefined;
-        if (mueve && !(typeof lat === 'number' && typeof lng === 'number' &&
-          lat >= 14.3 && lat <= 32.8 && lng >= -118.5 && lng <= -86.6)) {
-          return res.status(400).json({ error: 'Ubicación inválida' });
+        if (mueve && !(Number(lat) >= 14.3 && Number(lat) <= 32.8 &&
+          Number(lng) >= -118.5 && Number(lng) <= -86.6)) {
+          return res.status(400).json({
+            error: `Ubicación inválida. Llegó lat=${JSON.stringify(lat)} lng=${JSON.stringify(lng)}`,
+          });
         }
         if (mueve || municipio) {
           const act = await pool.query('SELECT municipio, lat, lng FROM servicios WHERE id = $1', [servicioId]);

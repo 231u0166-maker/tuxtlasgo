@@ -3,7 +3,7 @@ import { Map, type MapRef } from "@vis.gl/react-maplibre";
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Loader2, MapPin, Navigation } from 'lucide-react';
 import { obtenerUbicacionGPS } from '../lib/routing';
-import { ESTILO_SATELITE, ZOOM_SATELITE_MAX } from './MapScreen';
+import { ESTILO_MAPA, ESTILO_SATELITE} from './MapScreen';
 import { number } from 'motion/react';
 
 type Coord = [number, number]; // lat , lng 
@@ -73,8 +73,8 @@ export default function MiniMapaUbicacion({ ubicacion, onGuardar }: Props) {
                     key={`${editando}-${centro.join(',')}`}
                     ref={mapaRef}
                     initialViewState={{ latitude: centro[0], longitude: centro[1], zoom: ubicacion ? 16 : 11 }}
-                    maxZoom={ZOOM_SATELITE_MAX}
-                    mapStyle={ESTILO_SATELITE as any}
+                    maxZoom={19}
+                    mapStyle={ESTILO_MAPA}
                     interactive={editando}
                     style={{ width: '100%', height: '100%' }}
                     onMoveEnd={(e) => {

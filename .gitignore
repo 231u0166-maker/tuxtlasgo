@@ -46,3 +46,6 @@ public/registerSW.js
 /tools/
 /paquetes/
 /data/
+
+.vercel
+.env*

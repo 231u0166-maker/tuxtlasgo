@@ -379,6 +379,7 @@ export async function responderConNube(
       signal: control.signal,
     });
 
+
     if (!r.ok) {
       const detalle = await r.text().catch(() => '');
       throw new Error(`IA_NUBE_ERROR ${r.status}: ${detalle}`);
@@ -404,6 +405,8 @@ export async function responderConNube(
       console.warn('[TuxtlasGO IA] Posible alucinación (nube) detectada y descartada:', limpio);
       return { texto: '', valida: false };
     }
+
+
     return { texto: limpio, valida: true };
   } finally {
     clearTimeout(avisoTiempo);

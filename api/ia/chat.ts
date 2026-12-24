@@ -218,7 +218,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Conversación demasiado larga' });
     }
     const largoTotal = mensajes.reduce((acc, m) => acc + (m.content?.length ?? 0), 0);
-    if (largoTotal > 8000 || systemPrompt.length > 4000) {
+    if (largoTotal > 12000 || systemPrompt.length > 8000) {
       return res.status(400).json({ error: 'Mensaje demasiado largo' });
     }
 
